@@ -165,58 +165,72 @@ console.log(formattedDateFrom, formattedDateTo, loginData.user.userdata.msg[0].i
     await checkLocationEnabled();
 
   if (getBlePermission  && device_Type_Check == "M") {
-    
     let payloadHeader = "";
     let payloadBody = "";
     let payloadFooter = "";
-    
 
     operatorwiseReports.map((item, index) => {
-      payloadBody += `${generalSettings.gst_flag === "Y" ? `\n[L]<font>${fixedString(item.opratorName.toString(), 4)} [L]${fixedString(item.tot_vehi.toString(), 3)}    [R]${fixedString((item.tot_amt + item.other_charges).toString(), 4)}</font>` : `\n[L]<font>${fixedString(item.opratorName.toString(), 4)} [L]${fixedString(item.tot_vehi.toString(), 3)}    [L]${fixedString((isNaN(item?.advance_amt) ? 0 : item?.advance_amt)?.toString(), 4)}[R]${fixedString(item.tot_amt.toString(), 4)}</font>`}`
+      payloadBody += `${generalSettings.gst_flag === "Y" ? `${fixedString(item.opratorName.toString(), 4)}       ${fixedString(item.tot_vehi.toString(), 4)}        ${fixedString((item.tot_amt + item.other_charges).toString(), 4)}\n` : `${fixedString(item.opratorName.toString(), 4)}    ${fixedString(item.tot_vehi.toString(), 4)}    ${fixedString((isNaN(item?.advance_amt) ? 0 : item?.advance_amt)?.toString(), 4)}     ${fixedString(item.tot_amt.toString(), 4)}\n`}`
     });
 
+    // console.log("///////////////////////////////////////////////////", operatorwiseReports);
 
     if(receiptSettings?.report_flag == "Y"){
 
-    if(receiptSettings.header1_flag==1){
-      payloadHeader +=
-      `\n[C]<font size='tall'>${receiptSettings.header1}</font>\n` ;
-    }
+      if(receiptSettings.header1_flag==1){
+        payloadHeader +=
+        // `\n[C]<font size='tall'>${receiptSettings.header1}</font>\n` ;
+        payloadHeader += `${receiptSettings.header1}\n`;
+        }
+    
+        if(receiptSettings.header2_flag==1){
+        // payloadHeader += `[C]<font size='small'>${receiptSettings.header2}</font>\n` ;
+        payloadHeader += `${receiptSettings.header2}\n`;
+        }
+    
+        if(receiptSettings.header3_flag==1){
+        // payloadHeader += `[C]<font size='small'>${receiptSettings.header3}</font>\n`;
+        payloadHeader += `${receiptSettings.header3}\n`;
+        }
+    
+        if(receiptSettings.header4_flag==1){
+        // payloadHeader +=  `[C]<font size='small'>${receiptSettings.header4}</font>\n`;
+        payloadHeader += `${receiptSettings.header4}\n`;
+        }
 
-    if(receiptSettings.header2_flag==1){
-      payloadHeader += `[C]<font size='small'>${receiptSettings.header2}</font>\n` ;
-    }
-
-    if(receiptSettings.header3_flag==1){
-      payloadHeader += `[C]<font size='small'>${receiptSettings.header3}</font>\n`;
-    }
-
-    if(receiptSettings.header4_flag==1){
-      payloadHeader +=  `[C]<font size='small'>${receiptSettings.header4}</font>\n`;
-    }
-
-    if (generalSettings.gst_flag == "Y") {
-      GST_Header += `[C]<font size='small'>GST No.: ${gstList.gst_number}</font>\n`;
-    } else {
-      GST_Header += ``;
-    }
-
-    if(receiptSettings.footer1_flag==1){
-      payloadFooter += `\n[C]<font size='small'>${receiptSettings.footer1}</font>\n`;
-    }
-    if(receiptSettings.footer2_flag==1){
-      payloadFooter += `[C]<font size='small'>${receiptSettings.footer2}</font>\n`;
-    }
-    if(receiptSettings.footer3_flag==1){
-      payloadFooter += `[C]<font size='small'>${receiptSettings.footer3}</font>\n` ;
-    }
-    if(receiptSettings.footer4_flag==1){
-      payloadFooter += `[C]<font size='small'>${receiptSettings.footer4}</font>\n`;
-    }
+        // if (generalSettings.gst_flag == "Y") {
+        //   // GST_Header += await BluetoothEscposPrinter.printText(`GST No.: ${gstList.gst_number}\n`, { align: "center" });
+        //   GST_Header += `GST No.: ${gstList.gst_number}\n`;
+        // } else {
+        //   GST_Header += ``;
+        // }
+    
+        if(receiptSettings.footer1_flag==1){
+        // payloadFooter += `\n[C]<font size='small'>${receiptSettings.footer1}</font>\n`;
+        payloadFooter += `${receiptSettings.footer1}\n`;
+        }
+        if(receiptSettings.footer2_flag==1){
+        // payloadFooter += `[C]<font size='small'>${receiptSettings.footer2}</font>\n`;
+        payloadFooter += `${receiptSettings.footer2}\n`;
+        }
+        if(receiptSettings.footer3_flag==1){
+        // payloadFooter += `[C]<font size='small'>${receiptSettings.footer3}</font>\n` ;
+        payloadFooter += `${receiptSettings.footer3}\n`;
+        }
+        if(receiptSettings.footer4_flag==1){
+        // payloadFooter += `[C]<font size='small'>${receiptSettings.footer4}</font>\n`;
+        payloadFooter += `${receiptSettings.footer4}\n`;
+        }
 
   }
 
-    try {
+  // if (generalSettings.gst_flag == "Y") {
+  //   GST_Yes_No +=  `BASE AMOUNT : ${totalAmount - (gstAmount.CGST + gstAmount.SGST)} \nCGST @${gstList.cgst}%:${gstAmount.CGST} \nSGST @${gstList.sgst}%:${gstAmount.SGST}\n -------------------------------\n`;
+  // } else {
+  //   GST_Yes_No += "";
+  // }
+
+  try {
     ToastAndroid.showWithGravityAndOffset(
     "Receipt Created Successfully",
     ToastAndroid.LONG,
@@ -224,35 +238,64 @@ console.log(formattedDateFrom, formattedDateTo, loginData.user.userdata.msg[0].i
     25,
     50,
     );
-      await ThermalPrinterModule.printBluetooth({
-        payload:
-          `[C]${payloadHeader}` +
-          `[C]<u><font size='small'>Operatorwise Report</font></u>\n` +
-          `[C]--------------------------------\n` +
-          `[L]<font>From: ${mydateFrom.toLocaleDateString("en-GB")}</font>[R]<font>To: ${mydateTo.toLocaleDateString("en-GB")}</font>\n` +
-          `[C]Report On: ${new Date().toLocaleString("en-GB")}\n` +
-          `[C]--------------------------------\n` +
-          `[C]--------------------------------\n` +
-          `${generalSettings.gst_flag === "Y" ? `[L]<font size='normal'>Name.   [L]Count   [R]Paid</font>\n` : "[L]<font size='normal'>Name.   [L]Count   [L]Advance   [R]Paid</font>\n"}` +
-          `[C]--------------------------------` +
-          `[C]${payloadBody}\n` +
-          `[C]--------------------------------\n` +
-          `${generalSettings.gst_flag === "Y" ? `[L]<font size='normal'>NET: ${totalAmount + other_charges}</font>\n` : ""}` +
-          `${generalSettings.gst_flag === "N" ? `[L]<font size='normal'>NET: ${totalAmount + other_charges}</font>\n` : ""}` +
-          `[C]--------------------------------\n` +
-          `[C]${payloadFooter}\n`,
-            printerNbrCharactersPerLine: 30,
-            printerDpi: 120,
-            printerWidthMM: 58,
-            mmFeedPaper: 25,
-      });
-    } catch (err) {
-      ToastAndroid.show(
-        "ThermalPrinterModule - OperatorWiseReportScreen",
-        ToastAndroid.SHORT,
-      );
-      console.log(err.message);
-      alert("Printer is not connected.")
+
+    await BluetoothEscposPrinter.printText(`${payloadHeader}`, { align: "center" });
+    // await BluetoothEscposPrinter.printText(`${GST_Header}`, { align: "center" });
+    // if (generalSettings.gst_flag == "Y") {
+    //   await BluetoothEscposPrinter.printText(`GST No.: ${gstList.gst_number}\n`, { align: "center" });
+    //   }
+    await BluetoothEscposPrinter.printText(`Operatorwise Report\n`, { align: "center" });
+    
+    await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+
+    await BluetoothEscposPrinter.printText(`From :${mydateFrom.toLocaleDateString("en-GB")} To :${mydateTo.toLocaleDateString("en-GB")}\n`, { align: "left" });
+    await BluetoothEscposPrinter.printText(`Report On :${new Date().toLocaleString("en-GB")}\n`, { align: "left" });
+
+    await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+    await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+
+    
+
+    if (generalSettings.gst_flag === "Y") {
+      await BluetoothEscposPrinter.printText("Name.      Count      Paid\n", { align: "center" });
+      }
+
+    if (generalSettings.gst_flag === "N") {
+      await BluetoothEscposPrinter.printText("Name.   Count   Advance   Paid\n", { align: "center" });
+    }
+
+    await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+    await BluetoothEscposPrinter.printText(`${payloadBody}`, { align: "left" });
+    await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+
+    if (generalSettings.gst_flag === "Y") {
+      // await BluetoothEscposPrinter.printText(`UPI:${totalUPIAmount}  CASH:${totalCashAmount}  NET:${totalAmount}\n`, { align: "center" }); 
+      await BluetoothEscposPrinter.printText(`NET: ${totalAmount + other_charges}\n`, { align: "left" });  
+    }
+
+    if (generalSettings.gst_flag === "N") {
+     await BluetoothEscposPrinter.printText(`NET: ${totalAmount + other_charges}\n`, { align: "left" }); 
+    }
+
+    
+    await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+
+    // await BluetoothEscposPrinter.printText(`${GST_Yes_No}`, { align: "left" });
+
+    // if (generalSettings.gst_flag == "Y") {
+    //   await BluetoothEscposPrinter.printText(`BASE AMOUNT : ${totalAmount - (gstAmount.CGST + gstAmount.SGST)} \nCGST @${gstList.cgst}%:${gstAmount.CGST} \nSGST @${gstList.sgst}%:${gstAmount.SGST}\n -------------------------------\n`, { align: "left" });
+    //   // GST_Yes_No +=  `BASE AMOUNT : ${totalAmount - (gstAmount.CGST + gstAmount.SGST)} \nCGST @${gstList.cgst}%:${gstAmount.CGST} \nSGST @${gstList.sgst}%:${gstAmount.SGST}\n -------------------------------\n`;
+    // }
+
+    // await BluetoothEscposPrinter.printText(`CGST@${gstList.cgst}%:${gstAmount.CGST} SGST@${gstList.sgst}%:${gstAmount.SGST}\n`, { align: "left" });
+    // await BluetoothEscposPrinter.printText(`GST No.: ${gstList.gst_number}\n`, { align: "left" });
+    // await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
+
+    await BluetoothEscposPrinter.printText(`${payloadFooter}\n`, { align: "center" });
+    await BluetoothEscposPrinter.printText("\r\n", {})
+    } catch (e) {
+    // alert(e.message || "ERROR")
+    alert("Printer is not connected.")
     }
 
 
@@ -309,12 +352,17 @@ console.log(formattedDateFrom, formattedDateTo, loginData.user.userdata.msg[0].i
 
   }
 
- 
+  if (generalSettings.gst_flag == "Y") {
+    GST_Yes_No += `[L]<font size='normal'>BASE AMOUNT : ${totalAmount - (gstAmount.CGST + gstAmount.SGST)}\nCGST @${gstList.cgst}%: ${gstAmount.CGST}</font>\n` +  `[L]<font size='normal'>SGST @${gstList.sgst}%: ${gstAmount.SGST}</font>\n`
+  } else {
+    GST_Yes_No += ``;
+  }
 
     try {
       await ThermalPrinterModule.printBluetooth({
         payload:
           `[C]${payloadHeader}` +
+          // `${GST_Header}` +    // GST OFF on Print 
           `[C]<u><font size='small'>Operatorwise Report</font></u>\n` +
           `[C]--------------------------------\n` +
           `[L]<font>From: ${mydateFrom.toLocaleDateString("en-GB")}</font>[R]<font>To: ${mydateTo.toLocaleDateString("en-GB")}</font>\n` +
@@ -322,12 +370,21 @@ console.log(formattedDateFrom, formattedDateTo, loginData.user.userdata.msg[0].i
           `[C]--------------------------------\n` +
           `[C]--------------------------------\n` +
           `${generalSettings.gst_flag === "Y" ? `[L]<font size='normal'>Name.   [L]Count   [R]Paid</font>\n` : "[L]<font size='normal'>Name.   [L]Count   [L]Advance   [R]Paid</font>\n"}` +
+          // `[C]<font size='normal'>Name.   Count   Advance   Paid</font>\n` +
           `[C]--------------------------------` +
           `[C]${payloadBody}\n` +
           `[C]--------------------------------\n` +
+          // `[C]<font size='normal'>ADV: ${totalAdvanceAmount} PAID: ${totalAmount} NET: ${totalAmount + totalAdvanceAmount}</font>\n` +
+          // `${generalSettings.gst_flag === "Y" ? `[L]<font size='normal'>UPI: ${totalUPIAmount} [L]CASH: ${totalCashAmount} [R]NET: ${totalAmount}</font>\n` : ""}` +
           `${generalSettings.gst_flag === "Y" ? `[L]<font size='normal'>NET: ${totalAmount + other_charges}</font>\n` : ""}` +
           `${generalSettings.gst_flag === "N" ? `[L]<font size='normal'>NET: ${totalAmount + other_charges}</font>\n` : ""}` +
           `[C]--------------------------------\n` +
+          // `${GST_Yes_No}` +    // GST OFF on Print 
+          // `[C]<font size='normal'>CGST @${gstList.cgst}%: ${gstAmount.CGST} SGST @${gstList.sgst}%: ${gstAmount.SGST}</font>\n` +
+          // `[C]<font size='normal'>GST No.: ${gstList.gst_number}</font>\n` +
+          // `[C]--------------------------------\n` +
+          // "[C]<barcode type='ean13' height='10'>831254784551</barcode>\n" +
+          // "[C]<qrcode size='20'>http://www.developpeur-web.dantsu.com/</qrcode>\n" +
           `[C]${payloadFooter}\n`,
         printerNbrCharactersPerLine: 30,
         printerDpi: 120,
