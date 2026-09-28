@@ -31,6 +31,8 @@ import headerImg from "../../resources/logo/sss-logo.png";
 import useDashboard from "../../hooks/api/useDashboard";
 
 import { BluetoothManager } from "react-native-bluetooth-escpos-printer"
+import { useIsFocused } from "@react-navigation/native";
+import { connectSelectedPrinter } from "../../utils/printerConnection";
 // import { PERMISSIONS, requestMultiple, RESULTS } from "react-native-permissions"
 
 export default function ReceiptScreen({ navigation }) {
@@ -60,6 +62,9 @@ export default function ReceiptScreen({ navigation }) {
   const [totalPaidAmt, setPaid_amt] = useState();
   const [totalVehicleIn, setVehicleIn] = useState();
   const [totalVehicleOut, setVehicleOut] = useState();
+  const device_Type_Check = loginData.user.userdata.msg[0].device_type;
+
+  const isFocused = useIsFocused();
 
   // operator info
 
@@ -79,6 +84,14 @@ export default function ReceiptScreen({ navigation }) {
   useEffect(() => {
     dashboardData()
   }, [])
+
+    useEffect(() => {
+  if(isFocused && device_Type_Check == "M"){
+  connectSelectedPrinter().catch(error =>
+    console.log("Unable to connect saved printer on receipt screen:", error),
+  );
+  }
+  }, [isFocused]);
 
   // async function checkLocationEnabled() {
   //   try {

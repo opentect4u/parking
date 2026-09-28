@@ -21,7 +21,7 @@ function BottomNavigation() {
   const loginData = JSON.parse(loginStorage.getString("login-data"));
   const device_Type_Check = loginData.user.userdata.msg[0].device_type;
 
-  // console.log(report_flag, '////////////////////////UTSABBBB');
+  // console.log(dev_mod, '////////////////////////UTSABBBB');
 
 
 
@@ -46,6 +46,7 @@ function BottomNavigation() {
           component={ReceiptNavigation}
         />
       }
+      
 
       {/* Out pass bill */}
       {/* {dev_mod != "R" && dev_mod != "F" && ( */}

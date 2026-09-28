@@ -1,339 +1,444 @@
-import React, { useState, useEffect, useCallback, useContext } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react";
+
 import {
   ActivityIndicator,
+  AppState,
   DeviceEventEmitter,
   NativeEventEmitter,
-  PermissionsAndroid,
   Platform,
   ScrollView,
   Text,
   ToastAndroid,
   View,
   Button,
-  Alert,
   StyleSheet,
-} from "react-native"
-import { BluetoothManager } from "react-native-bluetooth-escpos-printer"
-import { PERMISSIONS, requestMultiple, RESULTS } from "react-native-permissions"
-import ItemList from "./ItemList"
-import SamplePrint from "./SamplePrint"
-import { AuthContext } from "../../context/AuthProvider";
+} from "react-native";
 
+import { BluetoothManager } from "react-native-bluetooth-escpos-printer";
 
-const PrintMain = () => {
-  const [pairedDevices, setPairedDevices] = useState([])
-  const [foundDs, setFoundDs] = useState([])
-  const [bleOpend, setBleOpend] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [name, setName] = useState("")
-  const [boundAddress, setBoundAddress] = useState("")
+import {
+  PERMISSIONS,
+  requestMultiple,
+  RESULTS,
+} from "react-native-permissions";
 
-  const { logout } = useContext(AuthContext);
+import { appStorage } from "../../storage/appStorage";
 
+import {
+  getSelectedPrinter,
+  SELECTED_PRINTER_KEY,
+} from "../../utils/printerConnection";
 
-  useEffect(() => {
-    BluetoothManager.isBluetoothEnabled().then(
-      enabled => {
-        setBleOpend(Boolean(enabled))
-        setLoading(false)
-      },
-      err => {
-        // err
-        console.log(err)
-      },
-    )
+import ItemList from "./ItemList";
+import SamplePrint from "./SamplePrint";
 
-    
-    // clearAsyncStorage();
-
-    if (Platform.OS === "ios") {
-      let bluetoothManagerEmitter = new NativeEventEmitter(BluetoothManager)
-      bluetoothManagerEmitter.addListener(
-        BluetoothManager.EVENT_DEVICE_ALREADY_PAIRED,
-        rsp => {
-          deviceAlreadPaired(rsp)
-        },
-      )
-      bluetoothManagerEmitter.addListener(
-        BluetoothManager.EVENT_DEVICE_FOUND,
-        rsp => {
-          deviceFoundEvent(rsp)
-        },
-      )
-      bluetoothManagerEmitter.addListener(
-        BluetoothManager.EVENT_CONNECTION_LOST,
-        () => {
-          setName("")
-          setBoundAddress("")
-        },
-      )
-    } else if (Platform.OS === "android") {
-      DeviceEventEmitter.addListener(
-        BluetoothManager.EVENT_DEVICE_ALREADY_PAIRED,
-        rsp => {
-          deviceAlreadPaired(rsp)
-        },
-      )
-      DeviceEventEmitter.addListener(
-        BluetoothManager.EVENT_DEVICE_FOUND,
-        rsp => {
-          deviceFoundEvent(rsp)
-        },
-      )
-      DeviceEventEmitter.addListener(
-        BluetoothManager.EVENT_CONNECTION_LOST,
-        () => {
-          setName("")
-          setBoundAddress("")
-        },
-      )
-      DeviceEventEmitter.addListener(
-        BluetoothManager.EVENT_BLUETOOTH_NOT_SUPPORT,
-        () => {
-          ToastAndroid.show("Device Not Support Bluetooth !", ToastAndroid.LONG)
-        },
-      )
-    }
-
-    console.log(pairedDevices.length)
-    if (pairedDevices.length < 1) {
-      scan()
-      console.log("scanning...")
-    } else {
-      const firstDevice = pairedDevices[0]
-      connect(firstDevice)
-      // connect(firstDevice);
-    }
-  }, [pairedDevices])
-
-  const deviceAlreadPaired = useCallback(
-    rsp => {
-      var ds = null
-      if (typeof rsp.devices === "object") {
-        ds = rsp.devices
-      } else {
-        try {
-          ds = JSON.parse(rsp.devices)
-        } catch (e) {}
-      }
-      if (ds && ds.length) {
-        let pared = pairedDevices
-        if (pared.length < 1) {
-          pared = pared.concat(ds || [])
-        }
-        setPairedDevices(pared)
-      }
-    },
-    [pairedDevices],
-  )
-  
-
-  const deviceFoundEvent = useCallback(
-    rsp => {
-      var r = null
-      try {
-        if (typeof rsp.device === "object") {
-          r = rsp.device
-        } else {
-          r = JSON.parse(rsp.device)
-        }
-      } catch (e) {
-        // ignore error
-      }
-
-      if (r) {
-        let found = foundDs || []
-        if (found.findIndex) {
-          let duplicated = found.findIndex(function (x) {
-            return x.address == r.address
-          })
-          if (duplicated == -1) {
-            found.push(r)
-            setFoundDs(found)
-          }
-        }
-      }
-    },
-    [foundDs],
-  )
-
-
-
-  const connect = async row => {
-    try {
-      setLoading(true)
-      await BluetoothManager.connect(row.address)
-      setLoading(false)
-      setBoundAddress(row.address)
-      setName(row.name || "UNKNOWN")
-      // console.log("Connected to device:", row)
-      // console.log('DONEEEEEEEEEEEEEEEEEEEEEE');
-    } catch (e) {
-      // console.log('NOTTTTTTTTTTTTT DONEEEEEEEEEEEEEEEEEEEEEE', row.name);
-      setLoading(false)
-      // alert(e)
-    }
+const parseDevices = devices => {
+  if (Array.isArray(devices)) {
+    return devices;
   }
 
-    const unPair = (address) => {
+  try {
+    const parsed = JSON.parse(devices);
+
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+};
+
+const PrintMain = () => {
+  const [pairedDevices, setPairedDevices] = useState([]);
+  const [bleOpend, setBleOpend] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [boundAddress, setBoundAddress] = useState("");
+
+  const connectingAddress = useRef("");
+
+  /**
+   * Explicit printer connection
+   */
+  const connect = useCallback(async (device, saveAsSelected = true) => {
+    if (!device?.address) {
+      return;
+    }
+
+    if (connectingAddress.current === device.address) {
+      return;
+    }
+
+    try {
+      connectingAddress.current = device.address;
+
       setLoading(true);
-      BluetoothManager.unpaire(address).then(
-        (s) => {
-          setLoading(false);
-          setBoundAddress("");
-          setName("");
-        },
-        (e) => {
-          setLoading(false);
-          // alert(e);
-        }
+
+      console.log("Trying to connect:", device.address);
+
+      // Check Bluetooth first
+      const enabled = await BluetoothManager.isBluetoothEnabled();
+
+      if (!enabled) {
+        ToastAndroid.show(
+          "Please turn on Bluetooth.",
+          ToastAndroid.SHORT,
+        );
+
+        return;
+      }
+
+      await BluetoothManager.connect(device.address);
+
+      console.log("Printer connected:", device.address);
+
+      setBoundAddress(device.address);
+      setName(device.name || "UNKNOWN");
+
+      if (saveAsSelected) {
+        appStorage.set(
+          SELECTED_PRINTER_KEY,
+          JSON.stringify(device),
+        );
+      }
+    } catch (error) {
+      console.log("Unable to connect to printer:", error);
+
+      // VERY IMPORTANT:
+      // Don't close the app.
+      setBoundAddress("");
+      setName("");
+
+      ToastAndroid.show(
+        "Printer is unavailable. Please turn on the printer and try again.",
+        ToastAndroid.LONG,
       );
+    } finally {
+      connectingAddress.current = "";
+      setLoading(false);
+    }
+  }, []);
+
+  /**
+   * Remove duplicate devices
+   */
+  const setPaired = useCallback(devices => {
+    setPairedDevices(
+      devices.filter(
+        (device, index, list) =>
+          device?.address &&
+          list.findIndex(
+            item => item.address === device.address,
+          ) === index,
+      ),
+    );
+  }, []);
+
+  /**
+   * Scan Bluetooth devices
+   */
+  const scanDevices = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const result = await BluetoothManager.scanDevices();
+
+      const devices =
+        typeof result === "string"
+          ? JSON.parse(result)
+          : result;
+
+      console.log("Bluetooth scan result:", devices);
+
+      setPaired(
+        parseDevices(devices?.paired),
+      );
+    } catch (error) {
+      console.log(
+        "Unable to scan Bluetooth printers:",
+        error,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [setPaired]);
+
+  /**
+   * Initialise Bluetooth
+   *
+   * IMPORTANT:
+   * We DO NOT automatically connect to the saved printer here.
+   */
+  const initialiseBluetooth = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const enabled =
+        await BluetoothManager.isBluetoothEnabled();
+
+      setBleOpend(Boolean(enabled));
+
+      if (!enabled) {
+        setBoundAddress("");
+        setName("");
+        return;
+      }
+
+      /**
+       * Only READ saved printer.
+       *
+       * Do NOT connect automatically.
+       */
+      const savedPrinter = await getSelectedPrinter();
+
+      console.log(
+        "Saved printer:",
+        savedPrinter,
+      );
+
+      if (savedPrinter?.address) {
+        setBoundAddress(savedPrinter.address);
+        setName(
+          savedPrinter.name || "Saved Printer",
+        );
+      }
+
+      /**
+       * Scan paired devices.
+       */
+      await scanDevices();
+    } catch (error) {
+      console.log(
+        "Unable to initialise Bluetooth:",
+        error,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [scanDevices]);
+
+  /**
+   * Bluetooth events
+   */
+  useEffect(() => {
+    const handlePairedDevices = response => {
+      try {
+        setPaired(
+          parseDevices(response?.devices),
+        );
+      } catch (error) {
+        console.log(
+          "Paired device event error:",
+          error,
+        );
+      }
     };
 
-  const scanDevices = useCallback(() => {
-    setLoading(true)
-    BluetoothManager.scanDevices().then(
-      s => {
-        // const pairedDevices = s.paired;
-        var found = s.found
-        try {
-          found = JSON.parse(found) //@FIX_it: the parse action too weired..
-        } catch (e) {
-          //ignore
-        }
-        var fds = foundDs
-        if (found && found.length) {
-          fds = found
-        }
-        setFoundDs(fds)
-        setLoading(false)
-      },
-      er => {
-        setLoading(false)
-        // ignore
-      },
-    )
-  }, [foundDs])
+    const handleConnectionLost = () => {
+      console.log("Printer connection lost");
 
-  const scan = useCallback(() => {
-    try {
-      async function blueTooth() {
-        const permissions = { 
-          title: "Please Allow Your 'Printer'",
-          message:
-            "HSD bluetooth memerlukan akses ke bluetooth untuk proses koneksi ke bluetooth printer",
-          buttonNeutral: "Lain Waktu",
-          buttonNegative: "Tidak",
-          buttonPositive: "Boleh",
-        }
+      setBoundAddress("");
+      setName("");
+    };
 
-        const bluetoothConnectGranted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-          permissions,
-        )
-        // console.log(bluetoothConnectGranted, '..............................................', permissions, 'llllllllll', PermissionsAndroid.RESULTS.GRANTED);
+    const emitter =
+      Platform.OS === "ios"
+        ? new NativeEventEmitter(BluetoothManager)
+        : DeviceEventEmitter;
 
-        if (bluetoothConnectGranted === PermissionsAndroid.RESULTS.GRANTED) {
-          const bluetoothScanGranted = await PermissionsAndroid.request(
-            PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-            permissions,
-          )
-          console.log(bluetoothScanGranted, '===', PermissionsAndroid.RESULTS.GRANTED);
-          if (bluetoothScanGranted === PermissionsAndroid.RESULTS.GRANTED) {
-            scanDevices()
+    const subscriptions = [
+      emitter.addListener(
+        BluetoothManager.EVENT_DEVICE_ALREADY_PAIRED,
+        handlePairedDevices,
+      ),
+
+      emitter.addListener(
+        BluetoothManager.EVENT_CONNECTION_LOST,
+        handleConnectionLost,
+      ),
+    ];
+
+    if (Platform.OS === "android") {
+      subscriptions.push(
+        DeviceEventEmitter.addListener(
+          BluetoothManager.EVENT_BLUETOOTH_NOT_SUPPORT,
+          () => {
+            ToastAndroid.show(
+              "Device does not support Bluetooth.",
+              ToastAndroid.LONG,
+            );
+          },
+        ),
+      );
+    }
+
+    initialiseBluetooth();
+
+    const appStateSubscription =
+      AppState.addEventListener(
+        "change",
+        nextAppState => {
+          if (nextAppState === "active") {
+            initialiseBluetooth();
           }
-        } 
-        else {
-          // scan()
-          // onClearData();
-          // logout();
-          console.log('Dont Allow');
+        },
+      );
+
+    return () => {
+      subscriptions.forEach(
+        subscription => subscription.remove(),
+      );
+
+      appStateSubscription.remove();
+    };
+  }, [initialiseBluetooth, setPaired]);
+
+  /**
+   * Unpair printer
+   */
+  const unPair = useCallback(async address => {
+    try {
+      setLoading(true);
+
+      await BluetoothManager.unpaire(address);
+
+      appStorage.delete(
+        SELECTED_PRINTER_KEY,
+      );
+
+      setBoundAddress("");
+      setName("");
+    } catch (error) {
+      console.log(
+        "Unable to unpair printer:",
+        error,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /**
+   * Scan button
+   */
+  const scanBluetoothDevice = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      if (Platform.OS === "android") {
+        const request = await requestMultiple([
+          PERMISSIONS.ANDROID.BLUETOOTH_CONNECT,
+          PERMISSIONS.ANDROID.BLUETOOTH_SCAN,
+          PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION,
+        ]);
+
+        if (
+          Platform.Version >= 31 &&
+          request[
+            PERMISSIONS.ANDROID.BLUETOOTH_CONNECT
+          ] !== RESULTS.GRANTED
+        ) {
+          ToastAndroid.show(
+            "Bluetooth permission is required.",
+            ToastAndroid.LONG,
+          );
+
+          return;
         }
       }
-      blueTooth()
-    } catch (err) {
-      // console.warn(err)
+
+      await scanDevices();
+    } catch (error) {
+      console.log(
+        "Bluetooth scan error:",
+        error,
+      );
+    } finally {
+      setLoading(false);
     }
-  }, [scanDevices])
-
-  // const scanBluetoothDevice = async () => {
-  //   setLoading(true)
-  //   try {
-  //     const request = await requestMultiple([
-  //       PERMISSIONS.ANDROID.BLUETOOTH_CONNECT,
-  //       PERMISSIONS.ANDROID.BLUETOOTH_SCAN,
-  //       PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION,
-  //     ])
-
-  //     if (
-  //       request["android.permission.ACCESS_FINE_LOCATION"] === RESULTS.GRANTED
-  //     ) {
-  //       scanDevices()
-  //       setLoading(false)
-  //     } else {
-  //       setLoading(false)
-  //       console.log('lockkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk');
-  //     }
-  //   } catch (err) {
-  //     setLoading(false)
-  //   }
-  // }
+  }, [scanDevices]);
 
   return (
     <ScrollView style={styles.container}>
-     
-      <View style={styles.bluetoothStatusContainer}>
-        <Text style={styles.bluetoothStatus(bleOpend ? "#47BF34" : "#A8A9AA")}>
-          Bluetooth {bleOpend ? "Active" : "Not Active"}
+      <View
+        style={styles.bluetoothStatusContainer}
+      >
+        <Text
+          style={styles.bluetoothStatus(
+            bleOpend
+              ? "#47BF34"
+              : "#A8A9AA",
+          )}
+        >
+          Bluetooth{" "}
+          {bleOpend
+            ? "Active"
+            : "Not Active"}
         </Text>
       </View>
+
       {!bleOpend && (
-        <Text style={styles.bluetoothInfo}>Please activate your bluetooth</Text>
+        <Text style={styles.bluetoothInfo}>
+          Please activate your bluetooth
+        </Text>
       )}
-    
+
       {boundAddress.length > 0 && (
         <ItemList
           label={name}
           value={boundAddress}
-          onPress={() => {
+          onPress={() =>
             unPair(boundAddress)
-          }}
+          }
           actionText="Unpair"
           color="#E9493F"
         />
       )}
-      
+
       <Text style={styles.sectionTitle_org}>
         Without "Allow" You Can't Navigate.
       </Text>
+
       <Text style={styles.sectionTitle}>
         Bluetooth connected to this phone:
       </Text>
-      
-      {loading ? <ActivityIndicator animating={true} /> : null}
+
+      {loading ? (
+        <ActivityIndicator
+          animating={true}
+        />
+      ) : null}
+
       <View style={styles.containerList}>
-        {pairedDevices.map((item, index) => {
-          return (
-            <ItemList
-              key={index}
-              onPress={() => connect(item)}
-              label={item.name}
-              value={item.address}
-              connected={item.address === boundAddress}
-              actionText="Connect"
-              color="#00BCD4"
-            />
-          )
-        })}
+        {pairedDevices.map(item => (
+          <ItemList
+            key={item.address}
+            onPress={() =>
+              connect(item)
+            }
+            label={item.name}
+            value={item.address}
+            connected={
+              item.address ===
+              boundAddress
+            }
+            actionText="Connect"
+            color="#00BCD4"
+          />
+        ))}
       </View>
+
       <SamplePrint />
-      {/* <Button onPress={() => scanBluetoothDevice()} title="Scan / Connect" /> */}
+
+      <Button
+        onPress={scanBluetoothDevice}
+        title="Scan / Connect"
+      />
+
       <View style={{ height: 100 }} />
     </ScrollView>
-  )
-}
+  );
+};
 
-export default PrintMain
+export default PrintMain;
 
 const styles = StyleSheet.create({
   container: {
@@ -341,11 +446,20 @@ const styles = StyleSheet.create({
     paddingTop: 40,
     paddingHorizontal: 20,
   },
-  containerList: { flex: 1, flexDirection: "column" },
+
+  containerList: {
+    flex: 1,
+    flexDirection: "column",
+  },
+
   bluetoothStatusContainer: {
-    justifyContent: "flex-end", width:'100%', textAlign:'center', borderRadius:10,
+    justifyContent: "flex-end",
+    width: "100%",
+    textAlign: "center",
+    borderRadius: 10,
     alignSelf: "center",
   },
+
   bluetoothStatus: color => ({
     backgroundColor: color,
     padding: 8,
@@ -354,19 +468,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 20,
   }),
+
   bluetoothInfo: {
     textAlign: "center",
     fontSize: 16,
     color: "#FFC806",
     marginBottom: 20,
   },
-  sectionTitle: { fontWeight: "bold", fontSize: 18, marginBottom: 12 },
-  sectionTitle_org: { fontWeight: "bold", fontSize: 16, marginBottom: 12, textAlign: "center", backgroundColor: "#E9493F", color:'#fff', padding:5, borderRadius:6 },
-  printerInfo: {
-    textAlign: "center",
-    fontSize: 16,
-    color: "#E9493F",
-    marginBottom: 20,
+
+  sectionTitle: {
+    fontWeight: "bold",
+    fontSize: 18,
+    marginBottom: 12,
   },
-  sectionSub: { fontSize: 15, marginBottom: 5 },
-})
+
+  sectionTitle_org: {
+    fontWeight: "bold",
+    fontSize: 16,
+    marginBottom: 12,
+    textAlign: "center",
+    backgroundColor: "#E9493F",
+    color: "#fff",
+    padding: 5,
+    borderRadius: 6,
+  },
+});

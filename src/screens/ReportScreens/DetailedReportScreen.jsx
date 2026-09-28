@@ -309,11 +309,11 @@ export default function DetailedReportScreen({ navigation }) {
         // Footte End 
 
 
-  // if (generalSettings.gst_flag == "Y") {
-  //   GST_Yes_No += `[L]<font size='normal'>BASE AMOUNT : ${totalAmount - (gstAmount.CGST + gstAmount.SGST)}\nCGST @${gstList.cgst}%: ${gstAmount.CGST}\nSGST @${gstList.sgst}%: ${gstAmount.SGST}</font>\n[C]--------------------------------\n`;
-  //   } else {
-  //   GST_Yes_No += ``;
-  //   }
+  if (generalSettings.gst_flag == "Y") {
+    GST_Yes_No += `[L]<font size='normal'>BASE AMOUNT : ${totalAmount - (gstAmount.CGST + gstAmount_SGST)}\nCGST @${gstList.cgst}%: ${gstAmount.CGST}\nSGST @${gstList.sgst}%: ${gstAmount_SGST}</font>\n[C]--------------------------------\n`;
+    } else {
+    GST_Yes_No += ``;
+    }
 
     try {
 
@@ -341,6 +341,11 @@ export default function DetailedReportScreen({ navigation }) {
         align: BluetoothEscposPrinter.ALIGN.CENTER,
         });
         }
+
+        if (generalSettings.gst_flag == "Y") {
+          await BluetoothEscposPrinter.printText(`GST No.: ${gstList.gst_number}\n`, { align: "center" });
+          }
+
         await BluetoothEscposPrinter.printText("Detailed Report\n", { align: "center" });
         await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
 
@@ -348,7 +353,6 @@ export default function DetailedReportScreen({ navigation }) {
         await BluetoothEscposPrinter.printText(`To:${date_To.toLocaleDateString("en-GB")}/${date_To.toLocaleTimeString("en-GB")}\n`, { align: "left" });
         await BluetoothEscposPrinter.printText(`Report On: ${new Date().toLocaleString("en-GB")}\n`, { align: "left" });
 
-        await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
         await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
 
         // await BluetoothEscposPrinter.printText("Rec.No.  Veh.No.  InTime  Paid\n", {
@@ -400,7 +404,7 @@ export default function DetailedReportScreen({ navigation }) {
         await BluetoothEscposPrinter.printColumn(
         [30],
         [BluetoothEscposPrinter.ALIGN.LEFT],
-        [`BASE AMOUNT :${totalAmount - (gstAmount.CGST + gstAmount.SGST)}`],
+        [`BASE AMOUNT :${totalAmount - (gstAmount_CGST + gstAmount_SGST)}`],
         {}
         );
         }
@@ -409,7 +413,7 @@ export default function DetailedReportScreen({ navigation }) {
         await BluetoothEscposPrinter.printColumn(
         [15, 15],
         [BluetoothEscposPrinter.ALIGN.LEFT, BluetoothEscposPrinter.ALIGN.RIGHT],
-        [`CGST @${gstList.cgst}%:${gstAmount.CGST}`, `SGST @${gstList.sgst}%:${gstAmount.SGST}`],
+        [`CGST@${gstList.cgst}%:${gstAmount_CGST}`, `SGST@${gstList.sgst}%:${gstAmount_SGST}`],
         {}
         );
         }
@@ -421,29 +425,7 @@ export default function DetailedReportScreen({ navigation }) {
         await BluetoothEscposPrinter.printText("\r\n", {})
        
 
-      // await ThermalPrinterModule.printBluetooth({
-      //   payload:
-      //     `[C]${payloadHeader}` +
-      //     `[C]<u><font size='small'>Detailed Report</font></u>\n` +
-      //     `[C]--------------------------------\n` +
-      //     `[L]<font>From: ${date_From.toLocaleDateString("en-GB")} / ${date_From.toLocaleTimeString("en-GB")}</font>[R]<font>To: ${date_To.toLocaleDateString("en-GB")} / ${date_To.toLocaleTimeString("en-GB")}</font>\n` +
-      //     `[C]Report On: ${new Date().toLocaleString("en-GB")}\n` +
-      //     `[C]--------------------------------\n` +
-      //     `[C]--------------------------------\n` +
-      //     `[L]<font size='12'>Rec.No.  Veh.No.  InTime  Paid</font>\n` +
-      //     `[C]--------------------------------` +
-      //     `[C]${payloadBody}\n` +
-      //     `[C]--------------------------------\n` +
-      //     `${generalSettings.pay_mode_flag === "Y" ? `[L]<font size='normal'>UPI: ${totalUPIAmount} CASH: ${totalCashAmount} PAID: ${totalAmount}</font>\n` : ""}` +
-      //     `${generalSettings.pay_mode_flag === "N" ? `[L]<font size='normal'>PAID: ${totalAmount}</font>\n` : ""}` +
-      //     `[C]--------------------------------\n` +
-      //     `${GST_Yes_No}` +
-      //     `[C]${payloadFooter}\n`,
-      //   printerNbrCharactersPerLine: 30,
-      //   printerDpi: 120,
-      //   printerWidthMM: 58,
-      //   mmFeedPaper: 25,
-      // });
+     
 
     } catch (err) {
       ToastAndroid.show(
@@ -522,10 +504,17 @@ export default function DetailedReportScreen({ navigation }) {
     GST_Yes_No += ``;
   }
 
+  if (generalSettings.gst_flag == "Y") {
+    GST_Header += `[C]<font size='small'>GST No.: ${gstList.gst_number}</font>\n`;
+  } else {
+    GST_Header += ``;
+  }
+
     try {
       await ThermalPrinterModule.printBluetooth({
         payload:
           `[C]${payloadHeader}` +
+          `${GST_Header}` +
           `[C]<u><font size='small'>Detailed Report</font></u>\n` +
           `[C]--------------------------------\n` +
           `[L]<font>From: ${date_From.toLocaleDateString("en-GB")} / ${date_From.toLocaleTimeString("en-GB")}</font>[R]<font>To: ${date_To.toLocaleDateString("en-GB")} / ${date_To.toLocaleTimeString("en-GB")}</font>\n` +
@@ -864,14 +853,17 @@ export default function DetailedReportScreen({ navigation }) {
 
                 {getDetailedReport &&
                   getDetailedReport.map((item, index) => {
-                    totalAmount += item.paid_amt;
+                    totalAmount += Number(item.paid_amt);
                     // totalAdvanceAmount += item.advance_amt;
+                    gstAmount_SGST = Number(item.sgst)
+                    gstAmount_CGST = Number(item.cgst)
 
                     {generalSettings.gst_flag == "Y" && (
                       gstAmount = gstCalculatorReport(totalAmount, gstList.sgst, gstList.cgst)
                     )}
 
                     return (
+                      <>
                       <View
                         style={[
                           styles.row,
@@ -885,8 +877,13 @@ export default function DetailedReportScreen({ navigation }) {
                         </Text>
                         {/* <Text style={[styles.cell, styles.marg_left]}>{item.advance_amt}</Text> */}
                         <Text style={[styles.cell]}>{item.paid_amt}</Text>
-                        {/* <Text style={[styles.cell]}>{item.age}</Text> */}
+                        {/* <Text style={[styles.cell]}>{JSON.stringify(item, null, 2)}</Text> */}
                       </View>
+                      {/* <View>
+                        <Text style={[styles.cell]}>{JSON.stringify(item, null, 2)}</Text>
+                      </View> */}
+
+                      </>
                     );
                   })}
                 {
@@ -903,7 +900,7 @@ export default function DetailedReportScreen({ navigation }) {
                       {/* {totalAmount} // */}
                       {generalSettings.gst_flag == "Y" && (
                         <>
-                        {totalAmount - (gstAmount.CGST + gstAmount.SGST)}
+                        {totalAmount - (gstAmount_SGST + gstAmount_CGST)}
                         </>
                       )}
                     </Text>
@@ -912,12 +909,12 @@ export default function DetailedReportScreen({ navigation }) {
                   
                   <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                   <Text style={[styles.cell, styles.hcell]}> CGST <Text style={{ fontWeight: 'bold' }}>@{gstList.sgst}%</Text></Text>
-                  <Text style={[styles.cell, styles.hcell]}> {gstAmount.CGST}</Text>
+                  <Text style={[styles.cell, styles.hcell]}> {gstAmount_CGST}</Text>
                 </View>
 
                 <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                   <Text style={[styles.cell, styles.hcell]}> SGST <Text style={{ fontWeight: 'bold' }}>@{gstList.sgst}%</Text></Text>
-                  <Text style={[styles.cell, styles.hcell]}> {gstAmount.SGST} </Text>
+                  <Text style={[styles.cell, styles.hcell]}> {gstAmount_SGST} </Text>
                 </View>
                   </>
 

@@ -8,42 +8,9 @@
             return price
         }
     
-        // if (gstSettings.gst_flag == "N") {
-        //     return price
-        // }
-    
-        // if (gstSettings.gst_type == "I") {
-        //     // console.log(gst_flag, 'iiiiiiiiiiiiiiiiiiiiiiiiiiiii');
-        //     price = (parkingFees * 100) / ((parseInt(gstSettings.cgst) + parseInt(gstSettings.sgst)) + 100)
-        //     price = Math.round(price * 100) / 100
-    
-        //     CGST = price * ((parseInt(gstSettings.cgst)) / 100)
-        //     CGST = Math.round(CGST * 100) / 100
-        //     SGST = price * ((parseInt(gstSettings.sgst)) / 100)
-        //     SGST = Math.round(CGST * 100) / 100
-        //     console.log(CGST)
-        //     console.log(SGST)
-    
-        // }
-    
-        // if (gstSettings.gst_type != "I") {
-        //     // console.log(gst_flag, '!!!!!!!!!!!!!!!!!iiiiiiiiiiiiiiiiiiiiiiiiiiiii', gstSettings.gst_type);
-        //     price = parkingFees
-        //     CGST = parkingFees * ((parseInt(gstSettings.cgst)) / 100)
-        //     CGST = Math.round(CGST * 100) / 100
-        //     SGST = parkingFees * ((parseInt(gstSettings.sgst)) / 100)
-        //     SGST = Math.round(CGST * 100) / 100
-        //     console.log(CGST)
-        //     console.log(SGST)
-    
-        // }
-    
-        
-        
-        // Inclusive GST
         if (gst_flag === "Y") {
     
-            // console.log(gstSettings, 'yyyyyyyyyyyyccccccccccyyyyyyyyyyyyyyy', parkingFees);   
+       
     
         // price = parkingFees / (1 + (gstSettings.cgst + gstSettings.sgst) / 100)
         // cgstAmount = sgstAmount = ((parkingFees - price)) / 2;
@@ -55,7 +22,8 @@
     
         // price = parkingFees / (1 + (gstSettings.cgst + gstSettings.sgst) / 100)
     
-        price = parkingFees / (1 + (gstSettings.cgst + gstSettings.sgst) / 100)
+        price = parkingFees / (1 + (Number(gstSettings.cgst) + Number(gstSettings.sgst)) / 100)
+        //  console.log(price, 'ccccccccccccccccccc', parkingFees);
         cgstAmount = sgstAmount = ((parkingFees - price)) / 2
         CGST = parseFloat(cgstAmount.toFixed(2));
         SGST = parseFloat(cgstAmount.toFixed(2));
@@ -72,6 +40,8 @@
         // if (totalPrice > parkingFees && gstSettings.gst_type == "I") {
         //     totalPrice = parkingFees
         // }
+
+         
     
         return { price, CGST, SGST, totalPrice }
     }

@@ -345,26 +345,26 @@ export default function ShiftWiseReportScreen({ navigation }) {
 
       await BluetoothEscposPrinter.printText("-------------------------------\n", { align: "center" });
 
-      if (generalSettings.gst_flag == "Y") {
-      await BluetoothEscposPrinter.printColumn(
-      [30],
-      [BluetoothEscposPrinter.ALIGN.LEFT],
-      [`BASE AMOUNT :${totalAmount - (gstAmount.CGST + gstAmount.SGST)}`],
-      {}
-      );
-      }
+      // if (generalSettings.gst_flag == "Y") {
+      // await BluetoothEscposPrinter.printColumn(
+      // [30],
+      // [BluetoothEscposPrinter.ALIGN.LEFT],
+      // [`BASE AMOUNT :${totalAmount - (gstAmount.CGST + gstAmount.SGST)}`],
+      // {}
+      // );
+      // }
 
-      if (generalSettings.gst_flag == "Y") {
-      await BluetoothEscposPrinter.printColumn(
-      [15, 15],
-      [BluetoothEscposPrinter.ALIGN.LEFT, BluetoothEscposPrinter.ALIGN.RIGHT],
-      [`CGST @${gstList.cgst}%:${gstAmount.CGST}`, `SGST @${gstList.sgst}%:${gstAmount.SGST}`],
-      {}
-      );
-      }
+      // if (generalSettings.gst_flag == "Y") {
+      // await BluetoothEscposPrinter.printColumn(
+      // [15, 15],
+      // [BluetoothEscposPrinter.ALIGN.LEFT, BluetoothEscposPrinter.ALIGN.RIGHT],
+      // [`CGST @${gstList.cgst}%:${gstAmount.CGST}`, `SGST @${gstList.sgst}%:${gstAmount.SGST}`],
+      // {}
+      // );
+      // }
 
 
-      await BluetoothEscposPrinter.printText("-------------------------------\n", {});
+      // await BluetoothEscposPrinter.printText("-------------------------------\n", {});
       if(receiptSettings?.IN_on_off == "Y"){
       await BluetoothEscposPrinter.printText(`${payloadFooter}\n`, { align: "center" });
       }
@@ -658,7 +658,7 @@ export default function ShiftWiseReportScreen({ navigation }) {
               )}
                 {useOperatorData &&
                   useOperatorData.map((item, index) => {
-                    totalAmount += item.tot_amt;
+                    totalAmount += Number(item.tot_amt);
                     // totalAdvanceAmount += item?.advance_amt;
                     {generalSettings.gst_flag == "Y" && (
                       gstAmount = gstCalculatorReport(totalAmount, gstList.sgst, gstList.cgst)
@@ -716,14 +716,13 @@ export default function ShiftWiseReportScreen({ navigation }) {
 
                   </View>
 
-                  {generalSettings.gst_flag === "Y" && (
+                  {/* {generalSettings.gst_flag === "Y" && (
                   <>
                   <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                     <Text style={[styles.cell, styles.hcell]}>
                       Base Amount
                     </Text>
                     <Text style={[styles.cell, styles.hcell]}>
-                      {/* {totalAmount} // */}
                       {generalSettings.gst_flag == "Y" && (
                         <>
                         {totalAmount - (gstAmount.CGST + gstAmount.SGST)}
@@ -744,7 +743,7 @@ export default function ShiftWiseReportScreen({ navigation }) {
                     <Text style={[styles.cell, styles.hcell]}> {gstAmount.SGST} </Text>
                   </View>
                   </>
-                  )}
+                  )} */}
 
                   {/* <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                   <Text style={[styles.cell, styles.hcell]}>

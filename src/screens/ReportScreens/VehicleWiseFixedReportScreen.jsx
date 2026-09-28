@@ -709,7 +709,7 @@ if (getBlePermission  && device_Type_Check == "M") {
                 </View>
                 {vehicleWiseReports &&
                   vehicleWiseReports.map((item, index) => {
-                    totalAmount += item.tot_amt;
+                    totalAmount += Number(item.tot_amt);
                     // totalAdvanceAmount += item?.adv_amt;
                     {generalSettings.gst_flag == "Y" && (
                       gstAmount = gstCalculatorReport(totalAmount, gstList.sgst, gstList.cgst)
@@ -740,9 +740,9 @@ if (getBlePermission  && device_Type_Check == "M") {
                       ...styles.row,
                       backgroundColor: colors["primary-color"],
                     }}>
-                    <Text style={[styles.cell, styles.hcell]}>Advance Amount</Text>
+                    <Text style={[styles.cell, styles.hcell]}>Test</Text>
                     <Text style={[styles.cell, styles.hcell]}>
-                      {totalAdvanceAmount}
+                      {JSON.stringify(gstAmount, null, 2)}
                     </Text>
                   </View> */}
 
@@ -755,14 +755,13 @@ if (getBlePermission  && device_Type_Check == "M") {
                     </Text>
                   </View>
 
-                  {generalSettings.gst_flag === "Y" && (
+                  {/* {generalSettings.gst_flag === "Y" && (
                   <>
                   <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                     <Text style={[styles.cell, styles.hcell]}>
                       Base Amount
                     </Text>
                     <Text style={[styles.cell, styles.hcell]}>
-                      {/* {totalAmount} // */}
                       {generalSettings.gst_flag == "Y" && (
                         <>
                         {totalAmount - (gstAmount.CGST + gstAmount.SGST)}
@@ -783,7 +782,7 @@ if (getBlePermission  && device_Type_Check == "M") {
                     <Text style={[styles.cell, styles.hcell]}> {gstAmount.SGST} </Text>
                   </View>
                   </>
-                  )}
+                  )} */}
 
                   {/* <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                     <Text style={[styles.cell, styles.hcell]}>

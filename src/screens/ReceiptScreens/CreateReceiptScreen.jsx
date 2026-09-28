@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   ToastAndroid,
   PermissionsAndroid,
+  Alert,
 } from "react-native";
 import React, { useCallback, useContext, useEffect, useState } from "react";
 
@@ -33,6 +34,8 @@ import RadioButton from "../../components/RadioButton";
 import { BluetoothEscposPrinter } from "react-native-bluetooth-escpos-printer"
 import QRCode from "react-native-qrcode-svg";
 import 'fast-text-encoding';
+import { usePrinter } from "../../utils/usePrinter";
+import { useIsFocused } from "@react-navigation/native";
 
 
 // import React, { useState, useEffect, useContext } from "react";
@@ -67,6 +70,8 @@ const CreateReceiptScreen = ({ navigation, route }) => {
     { label: 'UPI: ', value: 'U' },
   ];
 
+  const isFocused = useIsFocused();
+
   const handleRadioSelect = (value) => {
     setRadioState(!radioState);
 
@@ -90,6 +95,13 @@ const CreateReceiptScreen = ({ navigation, route }) => {
   const [getBlePermission, setBlePermission] = useState();
   // const [getdevice_type, setdevice_type] = useState();
   const device_Type_Check = loginData.user.userdata.msg[0].device_type;
+
+    const {
+  printerConnected,
+  checkingPrinter,
+  printerName,
+  verifyPrinterBeforePrint,
+  } = usePrinter();
 
   // console.log(generalSettings.adv_pay, 'generalSettings__XXROYYYYYY');
 
@@ -199,7 +211,33 @@ const CreateReceiptScreen = ({ navigation, route }) => {
   }, [])
 
 
+    useEffect(() => {
+  if(isFocused && device_Type_Check == "M"){
+  verifyPrinterBeforePrint();
+  }
+  }, [isFocused]);
+
   const handleCreateReceipt = async () => {
+
+    if(device_Type_Check == "M"){
+    const printerAvailable = await verifyPrinterBeforePrint();
+
+    if (!printerAvailable) {
+    Alert.alert(
+    "Printer Status",
+    "Printer is not connected. Please turn on the printer and try again.",
+    [
+    {
+    text: "OK",
+    // onPress: () => navigation.navigate("PrintMain"),
+    },
+    ]
+    );
+
+    return;
+    }
+
+    }
 
     let pay_Mode = "";
 
@@ -286,8 +324,9 @@ const CreateReceiptScreen = ({ navigation, route }) => {
       // Use for Mobile Device Start 
       if (getBlePermission && device_Type_Check == "M") {
 
-      // console.log("KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK", 'mobile',  loginData.user.userdata.msg[0].customer_type)
-
+        // console.log(gstPrice, 'gstPricegstPricegstPricegstPrice');
+        // return
+        
       
 
 
@@ -767,6 +806,16 @@ const CreateReceiptScreen = ({ navigation, route }) => {
 
   };
 
+  const handleChangeText = (text) => {
+  const filtered = text.replace(/[^a-zA-Z0-9]/g, "");
+
+  if (text !== filtered) {
+    Alert.alert("Invalid Input", "Please Use Alphanumeric Value ");
+  }
+  setVehicleNumber(filtered);
+  };
+
+
   return (
     <View>
       {/* if loading state is true render loading */}
@@ -790,6 +839,29 @@ const CreateReceiptScreen = ({ navigation, route }) => {
         {/* render custom header */}
         <CustomHeader title={"RECEIPT"} navigation={navigation} />
         <View style={{ padding: PixelRatio.roundToNearestPixel(30) }}>
+
+
+          {device_Type_Check == "M" && (
+              <View style={styles.container__Scanner}>
+              {printerConnected ? (
+              <View style={styles.printerStatus}>
+              <View style={styles.statusDotConnected} />
+              <Text style={styles.printerConnectedText} numberOfLines={1}>
+              Printer Name: {printerName}
+              </Text>
+              </View>
+              ) : (
+              <View style={styles.printerStatus}>
+              <View style={styles.statusDotDisconnected} />
+              <Text style={styles.printerDisconnectedText}>
+              Printer Not Connected
+              </Text>
+              </View>
+              )}
+              </View>
+              )}
+
+
           {/* current time and date */}
           <View
             style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -829,7 +901,7 @@ const CreateReceiptScreen = ({ navigation, route }) => {
             <RoundedInputComponent
               placeholder={"Enter Vechicle Number"}
               value={vehicleNumber}
-              onChangeText={setVehicleNumber}
+              onChangeText={handleChangeText}
             />
           </View>
 
@@ -964,7 +1036,65 @@ const styles = StyleSheet.create({
   },
   fixedPrice: {
     color:'#4B67F8', fontWeight:'bold', textAlign:'center', fontSize:15, marginBottom:10
-  }
+  },
+
+   container__Scanner: {
+    width: "100%",
+    paddingHorizontal: 0,
+    paddingVertical: 8,
+    textAlign:'center'
+  },
+
+  printerStatus: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  minHeight: 40,
+  paddingHorizontal: 12,
+  paddingVertical: 8,
+  borderRadius: 8,
+  backgroundColor: "#F5F7FA",
+  borderWidth: 1,
+  borderColor: "#E1E5EA",
+},  
+
+  statusDotConnected: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: "#22C55E",
+    marginRight: 8,
+  },
+
+  statusDotDisconnected: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: "#EF4444",
+    marginRight: 8,
+  },
+
+  printerConnectedText: {
+  fontSize: 14,
+  fontWeight: "600",
+  color: "#222222",
+  textAlign: "center",
+},
+
+  printerDisconnectedText: {
+  fontSize: 14,
+  fontWeight: "600",
+  color: "#DC2626",
+  textAlign: "center",
+},
+
+  printerCheckingText: {
+  marginLeft: 8,
+  fontSize: 14,
+  color: "#666666",
+  textAlign: "center",
+},
+
 });
 
 const modalStyle = StyleSheet.create({

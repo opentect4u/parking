@@ -182,48 +182,7 @@ export default function OperatorWiseReportScreen({ navigation }) {
     let payloadBody = "";
     let payloadFooter = "";
 
-    // operatorwiseReports.map((item, index) => {
-    //   payloadBody += `[L]<font>${fixedString(item.opratorName.toString(), 4)} [C]${fixedString(item.tot_vehi.toString(), 3)}    [R]${fixedString(item.tot_amt.toString(), 4)}</font>\n`
-    // });
-
-
-  //   if(receiptSettings?.report_flag == "Y"){
-
-  //   if(receiptSettings.header1_flag==1){
-  //     payloadHeader +=
-  //     `\n[C]<font size='tall'>${receiptSettings.header1}</font>\n` ;
-  //   }
-
-  //   if(receiptSettings.header2_flag==1){
-  //     payloadHeader += `[C]<font size='small'>${receiptSettings.header2}</font>\n` ;
-  //   }
-
-  //   if(receiptSettings.header3_flag==1){
-  //     payloadHeader += `[C]<font size='small'>${receiptSettings.header3}</font>\n`;
-  //   }
-
-  //   if(receiptSettings.header4_flag==1){
-  //     payloadHeader +=  `[C]<font size='small'>${receiptSettings.header4}</font>\n`;
-  //   }
-
-  //   if (generalSettings.gst_flag == "Y") {
-  //     payloadHeader +=  `[C]<font size='small'>GST No.: ${gstList.gst_number}</font>\n`;
-  //   }
-
-  //   if(receiptSettings.footer1_flag==1){
-  //     payloadFooter += `\n[C]<font size='small'>${receiptSettings.footer1}</font>\n`;
-  //   }
-  //   if(receiptSettings.footer2_flag==1){
-  //     payloadFooter += `[C]<font size='small'>${receiptSettings.footer2}</font>\n`;
-  //   }
-  //   if(receiptSettings.footer3_flag==1){
-  //     payloadFooter += `[C]<font size='small'>${receiptSettings.footer3}</font>\n` ;
-  //   }
-  //   if(receiptSettings.footer4_flag==1){
-  //     payloadFooter += `[C]<font size='small'>${receiptSettings.footer4}</font>\n`;
-  //   }
-
-  // }
+    
 
   // Header Start 
         if (receiptSettings.header1_flag == 1) {
@@ -694,12 +653,13 @@ export default function OperatorWiseReportScreen({ navigation }) {
               )}
                 {operatorwiseReports &&
                   operatorwiseReports.map((item, index) => {
-                    totalAmount += item.tot_amt;
+                    totalAmount += Number(item.tot_amt);
                     // totalAdvanceAmount += item?.adv_amt;
                     {generalSettings.gst_flag == "Y" && (
                       gstAmount = gstCalculatorReport(totalAmount, gstList.sgst, gstList.cgst)
                     )}
                     return (
+                      <>
                       <View
                         style={[
                           styles.row,
@@ -719,6 +679,12 @@ export default function OperatorWiseReportScreen({ navigation }) {
                         {/* <Text style={[styles.cell]}>{item.paid_amt}</Text> */}
                         {/* <Text style={[styles.cell]}>{item.age}</Text> */}
                       </View>
+
+                      {/* <View>
+                      <Text style={[styles.cell]}>{JSON.stringify(item, null, 2)}</Text>
+                      </View> */}
+
+                      </>
                     );
                   })}
                   {operatorwiseReports.length!=0 &&(
@@ -740,14 +706,13 @@ export default function OperatorWiseReportScreen({ navigation }) {
                     </Text>
                   </View>
 
-                  {generalSettings.gst_flag === "Y" && (
+                  {/* {generalSettings.gst_flag === "Y" && (
                   <>
                   <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                     <Text style={[styles.cell, styles.hcell]}>
                       Base Amount
                     </Text>
                     <Text style={[styles.cell, styles.hcell]}>
-                      {/* {totalAmount} // */}
                       {generalSettings.gst_flag == "Y" && (
                         <>
                         {totalAmount - (gstAmount.CGST + gstAmount.SGST)}
@@ -768,7 +733,7 @@ export default function OperatorWiseReportScreen({ navigation }) {
                     <Text style={[styles.cell, styles.hcell]}> {gstAmount.SGST} </Text>
                   </View>
                   </>
-                  )}
+                  )} */}
 
                   {/* <View style={{...styles.row, backgroundColor: colors["primary-color"],}}>
                     <Text style={[styles.cell, styles.hcell]}>
