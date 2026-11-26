@@ -66,6 +66,7 @@ const CreateReceiptScreen = ({ navigation, route }) => {
   const [getBlePermission, setBlePermission] = useState();
   const [getdevice_type, setdevice_type] = useState();
   const device_Type_Check = loginData.user.userdata.msg[0].device_type;
+  const [printBtnActive, setPrintBtnActive] = useState(() => true);
 
 
 
@@ -175,6 +176,8 @@ const CreateReceiptScreen = ({ navigation, route }) => {
   }, [])
 
   const handleCreateReceipt = async () => {
+
+    setPrintBtnActive(false)
 
     let GST_Yes_No = "";
     let GST_Header = "";
@@ -688,9 +691,15 @@ const CreateReceiptScreen = ({ navigation, route }) => {
         }
         // Use for Handheld Device End
 
+        setPrintBtnActive(true);
+
     }
 
   };
+
+    useEffect(() => {
+    setPrintBtnActive(true)
+    }, [vehicleNumber])
 
     const handleChangeText = (text) => {
     const filtered = text.replace(/[^a-zA-Z0-9]/g, "");
@@ -835,6 +844,7 @@ const CreateReceiptScreen = ({ navigation, route }) => {
 
             {/* Print Receipt Action Button */}
             <CustomButton.GoButton
+            disabled={!printBtnActive}
               title={"Print Receipt"}
               onAction={() => handleCreateReceipt()}
               style={{ flex: 1, marginLeft: normalize(8) }}

@@ -209,6 +209,7 @@ useEffect(() => {
   
   const handleUploadOutPassData_scan = async (receiptNo, index, carData) => {
     
+    
     var crindate = Date();
 
     // setLoading_scan(true);
@@ -434,6 +435,7 @@ useEffect(() => {
   // get serch vehicle information
   const getVehicleInfo = async carNumber => {
     // console.log('Typing Number', carNumber, 'ppppppppppppppppppppppppp');
+    console.log('kkkkkkkkkkkk', 'mmmmmmmmmmm', 'jjjjjjjjj', carNumber);
     
     try {
       if (carNumber) {
@@ -494,16 +496,7 @@ useEffect(() => {
 
   const handleUploadOutPassData = async (receiptNo, index, carData) => {
 
-    // const gstSettings_ = await handleGetGst();
     // console.log('kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk', carData, 'jjjjjjjjjjjj');
-    // return;
-    // Alert.alert()
-
-    // const date_time_in_cus = new Date(carData.date_time_in).toLocaleString("en-GB");
-
-    // console.log(receiptNo,'dddddddd' , index,'eeeeeeeeeeeeee' , carData ,'kkkkkkkkkkkkkkkkkkkk');
-
-  //  var crindate = Date();
     
 
     setLoading(true);
@@ -795,8 +788,9 @@ useEffect(() => {
   };
 
   useEffect(() => {
-    if (!carNumber) {
+    if (!carNumber || carNumber.trim().length < 3) {
       setSerchData([]);
+      return;
     }
     getVehicleInfo(carNumber);
   }, [carNumber]);
